@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
@@ -24,6 +26,10 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
+const ttsCache = new Map<string, string>();
+const TTS_DISK_CACHE_DIR = path.resolve(__dirname, '.tts-cache');
+const FREE_FEMALE_VOICE = 'en-IN-NeerjaExpressiveNeural';
+
 function extractApiErrorMessage(err: unknown): { status: number; message: string } {
   const raw = err instanceof Error ? err.message : 'Unexpected server error while calling Gemini.';
   const lower = raw.toLowerCase();
@@ -33,10 +39,12 @@ function extractApiErrorMessage(err: unknown): { status: number; message: string
       message: 'Please check your GEMINI_API_KEY in the Settings > Secrets panel.',
     };
   }
-  if (lower.includes('resource_exhausted') || lower.includes('quota') || lower.includes('429')) {
+  if (lower.includes('resource_exhausted') || lower.includes('quota') || lower.includes('rate limit') || lower.includes('429')) {
+    const retryMatch = raw.match(/retry in\s+([0-9hms.\s]+)/i);
+    const retryNote = retryMatch ? ` Retry in ${retryMatch[1].trim()}.` : '';
     return {
       status: 429,
-      message: 'Gemini quota reached. Please retry in a moment or check your API plan in Settings > Secrets.',
+      message: `Daily Gemini TTS quota reached (Free Tier allows 10 requests/day for Kore voiceover).${retryNote} Upgrade to a billing-enabled API key in Settings > Secrets for higher limits.`,
     };
   }
   return { status: 500, message: raw };
@@ -467,6 +475,80 @@ Write crisp, warm, spam-free WhatsApp and SMS copy in ${language} that sounds ge
   } catch (err) {
     const { status, message } = extractApiErrorMessage(err);
     res.status(status).json({ error: message });
+  }
+});
+
+// 6. Free Studio Indian Female Narration (msedge-tts: en-IN-NeerjaExpressiveNeural + disk cache)
+app.post('/api/munim/tts', async (req: Request, res: Response) => {
+  try {
+    const { text } = req.body as { text?: string };
+
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      res.status(400).json({ error: 'Narration text is required.' });
+      return;
+    }
+
+    const trimmedText = text.trim().slice(0, 1800);
+    const keyHash = crypto
+      .createHash('sha256')
+      .update(`${FREE_FEMALE_VOICE}:${trimmedText}`)
+      .digest('hex');
+    const mp3Path = path.join(TTS_DISK_CACHE_DIR, `${keyHash}.mp3`);
+
+    const memCached = ttsCache.get(keyHash);
+    if (memCached) {
+      res.json({
+        audioBase64: memCached,
+        mimeType: 'audio/mpeg',
+        voice: FREE_FEMALE_VOICE,
+        cached: true,
+      });
+      return;
+    }
+
+    if (fs.existsSync(mp3Path)) {
+      const base64 = fs.readFileSync(mp3Path).toString('base64');
+      ttsCache.set(keyHash, base64);
+      res.json({
+        audioBase64: base64,
+        mimeType: 'audio/mpeg',
+        voice: FREE_FEMALE_VOICE,
+        cached: true,
+      });
+      return;
+    }
+
+    const tts = new MsEdgeTTS();
+    await tts.setMetadata(FREE_FEMALE_VOICE, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+    const { audioStream } = tts.toStream(trimmedText);
+    const chunks: Buffer[] = [];
+    audioStream.on('data', (chunk: Buffer) => chunks.push(chunk));
+    await new Promise<void>((resolve, reject) => {
+      audioStream.on('end', () => resolve());
+      audioStream.on('error', reject);
+    });
+    tts.close();
+
+    const buffer = Buffer.concat(chunks);
+    if (buffer.length === 0) {
+      throw new Error('Free TTS returned empty audio.');
+    }
+
+    if (!fs.existsSync(TTS_DISK_CACHE_DIR)) {
+      fs.mkdirSync(TTS_DISK_CACHE_DIR, { recursive: true });
+    }
+    fs.writeFileSync(mp3Path, buffer);
+    const base64 = buffer.toString('base64');
+    ttsCache.set(keyHash, base64);
+
+    res.json({
+      audioBase64: base64,
+      mimeType: 'audio/mpeg',
+      voice: FREE_FEMALE_VOICE,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unable to generate free voiceover.';
+    res.status(500).json({ error: message });
   }
 });
 

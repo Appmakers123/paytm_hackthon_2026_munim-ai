@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { HERO_STOREFRONT_IMAGE } from '../data/merchants';
+import DemoVideoPlayer from './DemoVideoPlayer';
 
 const INITIAL_CHECKS = [
   {
@@ -98,6 +99,9 @@ export default function PitchKitView() {
             Save Pitch as PDF
           </button>
         </div>
+
+        {/* Interactive 90-Second Animated Demo Video */}
+        <DemoVideoPlayer />
 
         {/* Checklist */}
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
