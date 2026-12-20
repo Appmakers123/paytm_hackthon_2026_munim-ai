@@ -32,6 +32,7 @@ export default function CopilotDrawer({
   onNavigate,
 }: CopilotDrawerProps) {
   const [language, setLanguage] = useState<LanguageOption>('Hinglish');
+  const [preferredModel, setPreferredModel] = useState<string>('auto');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,14 +48,18 @@ export default function CopilotDrawer({
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages.length, loading]);
 
-  const sendMessage = async (textToSend: string, isRetry = false) => {
+  const sendMessage = async (
+    textToSend: string,
+    isRetry = false,
+    overrideModel?: string,
+  ) => {
     const trimmed = textToSend.trim();
     if (!trimmed || loading) return;
 
     setError(null);
     setLastFailedPrompt(null);
 
-    const priorMessages = isRetry ? messages : messages;
+    const priorMessages = messages;
     const baseMessages =
       isRetry &&
       priorMessages.length > 0 &&
@@ -85,6 +90,7 @@ export default function CopilotDrawer({
         body: JSON.stringify({
           message: trimmed,
           language,
+          preferredModel: overrideModel ?? preferredModel,
           merchantContext: buildMerchantContext(merchant),
           history: baseMessages.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
         }),
@@ -100,6 +106,8 @@ export default function CopilotDrawer({
         content: data.reply || 'Here is what I found in your live ledger.',
         keyInsight: data.keyInsight,
         suggestedActions: data.suggestedActions ?? [],
+        modelUsed: data.modelUsed,
+        fallbackUsed: Boolean(data.fallbackUsed),
         timestamp: new Date().toLocaleTimeString('en-IN', {
           hour: '2-digit',
           minute: '2-digit',
@@ -144,12 +152,23 @@ export default function CopilotDrawer({
               Context: {merchant.shopName} ({merchant.city})
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <select
+              value={preferredModel}
+              onChange={(e) => setPreferredModel(e.target.value)}
+              aria-label="AI model"
+              className="px-2 py-1 text-xs font-medium bg-slate-50 border border-slate-300 rounded-md focus:outline-none focus:border-[#0070BA]"
+            >
+              <option value="auto">Auto</option>
+              <option value="gemini-helium">Helium</option>
+              <option value="gemini-3.5-flash-lite">Flash Lite</option>
+              <option value="gemini-4-hydrogen">Hydrogen</option>
+            </select>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageOption)}
               aria-label="Reply language"
-              className="px-2.5 py-1 text-xs font-medium bg-slate-50 border border-slate-300 rounded-md focus:outline-none focus:border-[#0070BA]"
+              className="px-2 py-1 text-xs font-medium bg-slate-50 border border-slate-300 rounded-md focus:outline-none focus:border-[#0070BA]"
             >
               <option value="Hinglish">Hinglish</option>
               <option value="English">English</option>
@@ -228,6 +247,12 @@ export default function CopilotDrawer({
                       ))}
                     </div>
                   )}
+                  {msg.modelUsed && (
+                    <p className="text-[11px] text-slate-400 pt-1">
+                      {msg.modelUsed}
+                      {msg.fallbackUsed ? ' · auto-backup used' : ''}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -241,16 +266,28 @@ export default function CopilotDrawer({
           )}
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 flex items-center justify-between gap-3">
-              <span>{error}</span>
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 space-y-2">
+              <p>{error}</p>
               {lastFailedPrompt && (
-                <button
-                  type="button"
-                  onClick={() => void sendMessage(lastFailedPrompt, true)}
-                  className="px-2.5 py-1 bg-white border border-red-300 hover:bg-red-100 text-red-900 font-medium rounded-md shrink-0 cursor-pointer"
-                >
-                  Retry
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void sendMessage(lastFailedPrompt, true)}
+                    className="px-2.5 py-1 bg-white border border-red-300 hover:bg-red-100 text-red-900 font-medium rounded-md cursor-pointer"
+                  >
+                    Retry Auto
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreferredModel('gemini-3.5-flash-lite');
+                      void sendMessage(lastFailedPrompt, true, 'gemini-3.5-flash-lite');
+                    }}
+                    className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 text-[#0B2545] font-medium rounded-md cursor-pointer"
+                  >
+                    Try Flash Lite
+                  </button>
+                </div>
               )}
             </div>
           )}

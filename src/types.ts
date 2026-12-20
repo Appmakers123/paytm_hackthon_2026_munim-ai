@@ -122,6 +122,8 @@ export interface CopilotMessage {
   content: string;
   keyInsight?: string;
   suggestedActions?: CopilotSuggestedAction[];
+  modelUsed?: string;
+  fallbackUsed?: boolean;
   timestamp: string;
 }
 

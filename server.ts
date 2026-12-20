@@ -14,7 +14,10 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const MODEL_NAME = 'gemini-helium';
-const FALLBACK_MODEL_NAME = 'gemini-3.5-flash-lite';
+const MODEL_CANDIDATES = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
+const ATTEMPT_TIMEOUT_MS = 14000;
+
+type SupportedModel = (typeof MODEL_CANDIDATES)[number];
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -27,6 +30,16 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
+function isAuthOrKeyError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return (
+    msg.includes('api_key_invalid') ||
+    msg.includes('permission_denied') ||
+    msg.includes('not configured') ||
+    msg.includes('invalid api key')
+  );
+}
+
 function isTransientHighDemandError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message.toLowerCase() : '';
   return (
@@ -36,8 +49,35 @@ function isTransientHighDemandError(err: unknown): boolean {
     msg.includes('overloaded') ||
     msg.includes('temporarily') ||
     msg.includes('504') ||
-    msg.includes('deadline')
+    msg.includes('deadline') ||
+    msg.includes('timed out')
   );
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s.`));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+function buildModelOrder(preferredModel?: string): SupportedModel[] {
+  if (preferredModel && (MODEL_CANDIDATES as readonly string[]).includes(preferredModel)) {
+    const preferred = preferredModel as SupportedModel;
+    return [preferred, ...MODEL_CANDIDATES.filter((m) => m !== preferred)];
+  }
+  return [...MODEL_CANDIDATES];
 }
 
 async function runInteractionWithFallback(
@@ -49,23 +89,43 @@ async function runInteractionWithFallback(
     store?: boolean;
     response_format?: Record<string, unknown>;
   },
-): Promise<{ output_text?: string }> {
-  const candidates = [MODEL_NAME, MODEL_NAME, FALLBACK_MODEL_NAME];
+  preferredModel?: string,
+): Promise<{ output_text?: string; modelUsed: SupportedModel; fallbackUsed: boolean; attemptedModels: SupportedModel[] }> {
+  const candidates = buildModelOrder(preferredModel);
+  const attemptedModels: SupportedModel[] = [];
   let lastError: unknown;
+
   for (let i = 0; i < candidates.length; i++) {
     const model = candidates[i];
+    attemptedModels.push(model);
     try {
-      const result = await ai.interactions.create({
-        ...params,
+      const result = (await withTimeout(
+        ai.interactions.create({
+          ...params,
+          model,
+        } as Parameters<typeof ai.interactions.create>[0]),
+        ATTEMPT_TIMEOUT_MS,
         model,
-      } as Parameters<typeof ai.interactions.create>[0]);
-      return result as { output_text?: string };
+      )) as { output_text?: string };
+
+      if (!result?.output_text || !result.output_text.trim()) {
+        throw new Error(`${model} returned an empty response.`);
+      }
+
+      return {
+        output_text: result.output_text,
+        modelUsed: model,
+        fallbackUsed: i > 0,
+        attemptedModels,
+      };
     } catch (err) {
       lastError = err;
-      if (!isTransientHighDemandError(err) || i === candidates.length - 1) {
+      // Never hide invalid/missing API key errors behind failover attempts
+      if (isAuthOrKeyError(err) || i === candidates.length - 1) {
         throw err;
       }
-      await new Promise((resolve) => setTimeout(resolve, 450 * (i + 1)));
+      // Small backoff before trying the alternative model
+      await new Promise((resolve) => setTimeout(resolve, 250));
     }
   }
   throw lastError;
@@ -119,17 +179,24 @@ app.use(express.json({ limit: '15mb' }));
 
 // Health check
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ ok: true, model: MODEL_NAME });
+  res.json({ ok: true, model: MODEL_NAME, fallbackModels: MODEL_CANDIDATES });
 });
 
 // 1. Live Multilingual Business Copilot (Track 1 + Track 3)
 app.post('/api/munim/chat', async (req: Request, res: Response) => {
   try {
-    const { message, language = 'English', merchantContext, history = [] } = req.body as {
+    const {
+      message,
+      language = 'English',
+      merchantContext,
+      history = [],
+      preferredModel = 'auto',
+    } = req.body as {
       message: string;
       language?: string;
       merchantContext: Record<string, unknown>;
       history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+      preferredModel?: string;
     };
 
     if (!message || typeof message !== 'string' || !message.trim()) {
@@ -152,14 +219,16 @@ ${recentHistory || 'None'}
 Current Merchant Question: ${message.trim()}
 Preferred Reply Language: ${language}`;
 
-    const interaction = await runInteractionWithFallback(ai, {
-      input: prompt,
-      system_instruction: `You are Munim, a trusted AI business partner built for Indian merchants (Paytm ecosystem: UPI QR, Soundbox, Khata/Udhaar, GST, settlements, working capital).
-Respond strictly in the requested language (${language}): if Hinglish, write natural Roman-script Hindi+English used by Mumbai/Delhi shopkeepers; if Hindi, write clear Devanagari Hindi; if Marathi, write clear Marathi; if English, write concise plain business English.
+    const interaction = await runInteractionWithFallback(
+      ai,
+      {
+        input: prompt,
+        system_instruction: `You are Munim, a trusted AI business partner built for digitally savvy Indian supermarkets and modern retail operators (like Apna Bazaar, multi-lane POS, UPI QR, Soundbox, B2B/society credit, GST, settlements, working capital).
+Respond strictly in the requested language (${language}): if Hinglish, write natural Roman-script Hindi+English used by modern Indian retail operators; if Hindi, write clear Devanagari Hindi; if Marathi, write clear Marathi; if English, write concise plain business English.
 Always reference exact INR (₹) numbers, customer names, or SKUs from the Merchant Live Snapshot when relevant. Keep "reply" concise (2-4 crisp sentences or short bullets, no fluff).
 Return structured JSON matching the schema with 1-3 concrete, executable suggestedActions the merchant can trigger in the app.`,
-      generation_config: { thinking_level: 'low' },
-      store: false,
+        generation_config: { thinking_level: 'low' },
+        store: false,
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -199,10 +268,20 @@ Return structured JSON matching the schema with 1-3 concrete, executable suggest
           required: ['reply', 'keyInsight', 'suggestedActions'],
         },
       },
-    });
+      },
+      preferredModel === 'auto' ? undefined : preferredModel,
+    );
 
-    const data = parseJsonSafe(interaction.output_text, 'Munim returned an empty response.');
-    res.json(data);
+    const data = parseJsonSafe<Record<string, unknown>>(
+      interaction.output_text,
+      'Munim returned an empty response.',
+    );
+    res.json({
+      ...data,
+      modelUsed: interaction.modelUsed,
+      fallbackUsed: interaction.fallbackUsed,
+      attemptedModels: interaction.attemptedModels,
+    });
   } catch (err) {
     const { status, message } = extractApiErrorMessage(err);
     res.status(status).json({ error: message });
