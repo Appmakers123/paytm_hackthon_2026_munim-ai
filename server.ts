@@ -13,7 +13,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = 'gemini-helium';
+const FALLBACK_MODEL_NAME = 'gemini-3.5-flash-lite';
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -24,6 +25,50 @@ function getGeminiClient(): GoogleGenAI {
     apiKey,
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   });
+}
+
+function isTransientHighDemandError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return (
+    msg.includes('503') ||
+    msg.includes('unavailable') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('temporarily') ||
+    msg.includes('504') ||
+    msg.includes('deadline')
+  );
+}
+
+async function runInteractionWithFallback(
+  ai: GoogleGenAI,
+  params: {
+    input: unknown;
+    system_instruction?: string;
+    generation_config?: Record<string, unknown>;
+    store?: boolean;
+    response_format?: Record<string, unknown>;
+  },
+): Promise<{ output_text?: string }> {
+  const candidates = [MODEL_NAME, MODEL_NAME, FALLBACK_MODEL_NAME];
+  let lastError: unknown;
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    try {
+      const result = await ai.interactions.create({
+        ...params,
+        model,
+      } as Parameters<typeof ai.interactions.create>[0]);
+      return result as { output_text?: string };
+    } catch (err) {
+      lastError = err;
+      if (!isTransientHighDemandError(err) || i === candidates.length - 1) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 450 * (i + 1)));
+    }
+  }
+  throw lastError;
 }
 
 const ttsCache = new Map<string, string>();
@@ -44,7 +89,13 @@ function extractApiErrorMessage(err: unknown): { status: number; message: string
     const retryNote = retryMatch ? ` Retry in ${retryMatch[1].trim()}.` : '';
     return {
       status: 429,
-      message: `Daily Gemini TTS quota reached (Free Tier allows 10 requests/day for Kore voiceover).${retryNote} Upgrade to a billing-enabled API key in Settings > Secrets for higher limits.`,
+      message: `Gemini API rate limit reached for your current key.${retryNote} Try again shortly or switch to a billing-enabled API key in Settings > Secrets.`,
+    };
+  }
+  if (isTransientHighDemandError(err)) {
+    return {
+      status: 503,
+      message: 'Munim AI is experiencing temporary high demand. Please retry in a few seconds.',
     };
   }
   return { status: 500, message: raw };
@@ -101,8 +152,7 @@ ${recentHistory || 'None'}
 Current Merchant Question: ${message.trim()}
 Preferred Reply Language: ${language}`;
 
-    const interaction = await ai.interactions.create({
-      model: MODEL_NAME,
+    const interaction = await runInteractionWithFallback(ai, {
       input: prompt,
       system_instruction: `You are Munim, a trusted AI business partner built for Indian merchants (Paytm ecosystem: UPI QR, Soundbox, Khata/Udhaar, GST, settlements, working capital).
 Respond strictly in the requested language (${language}): if Hinglish, write natural Roman-script Hindi+English used by Mumbai/Delhi shopkeepers; if Hindi, write clear Devanagari Hindi; if Marathi, write clear Marathi; if English, write concise plain business English.
@@ -135,7 +185,7 @@ Return structured JSON matching the schema with 1-3 concrete, executable suggest
                   },
                   targetView: {
                     type: 'string',
-                    enum: ['overview', 'ledger', 'teammates', 'capital', 'growth'],
+                    enum: ['overview', 'owner', 'ledger', 'teammates', 'capital', 'growth'],
                   },
                   actionNote: {
                     type: 'string',
@@ -168,8 +218,7 @@ app.post('/api/munim/autonomous-run', async (req: Request, res: Response) => {
     };
 
     const ai = getGeminiClient();
-    const interaction = await ai.interactions.create({
-      model: MODEL_NAME,
+    const interaction = await runInteractionWithFallback(ai, {
       input: `Analyze this Indian merchant's live operational snapshot and propose 3 high-priority autonomous teammate actions that can be executed with one click.
 
 Merchant Snapshot:
@@ -275,8 +324,7 @@ app.post('/api/munim/analyze-receipt', async (req: Request, res: Response) => {
         : 'Extract all merchant/supplier invoice details, line items, GST breakdown, and total amount in INR from this receipt photo.',
     });
 
-    const interaction = await ai.interactions.create({
-      model: MODEL_NAME,
+    const interaction = await runInteractionWithFallback(ai, {
       input: contentBlocks,
       system_instruction: `You are a precision Indian accounting OCR engine for Munim AI. Extract vendor/customer name, total amount in INR, GST tax estimate (CGST+SGST or IGST), date, payment mode, category (Expense, Stock Purchase, or Sale), and individual line items. If a value is not visible, estimate cleanly as 0 or "Not specified" rather than failing.`,
       generation_config: { thinking_level: 'low' },
@@ -348,8 +396,7 @@ app.post('/api/munim/underwrite', async (req: Request, res: Response) => {
     };
 
     const ai = getGeminiClient();
-    const interaction = await ai.interactions.create({
-      model: MODEL_NAME,
+    const interaction = await runInteractionWithFallback(ai, {
       input: `Evaluate working capital & micro-insurance readiness for this Indian merchant.
 
 Merchant Snapshot:
@@ -429,8 +476,7 @@ app.post('/api/munim/campaign', async (req: Request, res: Response) => {
     };
 
     const ai = getGeminiClient();
-    const interaction = await ai.interactions.create({
-      model: MODEL_NAME,
+    const interaction = await runInteractionWithFallback(ai, {
       input: `Create a high-converting hyperlocal merchant WhatsApp & SMS campaign.
 
 Merchant Snapshot:
@@ -471,6 +517,125 @@ Write crisp, warm, spam-free WhatsApp and SMS copy in ${language} that sounds ge
     });
 
     const data = parseJsonSafe(interaction.output_text, 'Campaign generator returned empty.');
+    res.json(data);
+  } catch (err) {
+    const { status, message } = extractApiErrorMessage(err);
+    res.status(status).json({ error: message });
+  }
+});
+
+// 5b. Shopkeeper Loan Decision Engine with Explainable Reasons (e.g. Seasonal Buyer)
+app.post('/api/munim/loan-decision', async (req: Request, res: Response) => {
+  try {
+    const {
+      merchantContext,
+      requestedAmountInr,
+      tenureDays,
+      seasonality,
+      purpose,
+      existingMonthlyEmiInr = 0,
+      vintageMonths = 24,
+      peakSeasonLiftPercent = 40,
+      notes = '',
+    } = req.body as {
+      merchantContext: Record<string, unknown>;
+      requestedAmountInr: number;
+      tenureDays: number;
+      seasonality: string;
+      purpose: string;
+      existingMonthlyEmiInr?: number;
+      vintageMonths?: number;
+      peakSeasonLiftPercent?: number;
+      notes?: string;
+    };
+
+    if (!requestedAmountInr || requestedAmountInr <= 0) {
+      res.status(400).json({ error: 'Please enter a valid requested loan amount in INR.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    const interaction = await runInteractionWithFallback(ai, {
+      input: `Decide whether to grant a working capital loan to this Indian shopkeeper and explain every key reason clearly.
+
+Merchant Live Snapshot:
+${JSON.stringify(merchantContext, null, 2)}
+
+Applicant Loan Request:
+- Requested Amount: ₹${requestedAmountInr}
+- Tenure: ${tenureDays} days
+- Stated Purpose: ${purpose}
+- Demand / Seasonality Pattern: ${seasonality}
+- Peak Season Sales Lift: +${peakSeasonLiftPercent}%
+- Existing Monthly EMI / Obligations: ₹${existingMonthlyEmiInr}
+- Shop Vintage: ${vintageMonths} months
+- Extra Owner Notes: ${notes || 'None'}`,
+      system_instruction: `You are a transparent, practical SMB credit decision engine for Indian neighborhood shopkeepers (Track 2: AI-Powered Financial Journeys).
+Make an honest credit decision: "Approve", "Approve with Conditions", or "Hold / Defer".
+Specifically analyze buyer & sales seasonality (for example: a "Seasonal Buyer (Festive / Wedding)" may have lower off-peak months yet strong peak-season cashflow spikes that justify step-up/step-down UPI repayment rather than flat EMIs).
+Reference concrete INR figures from the snapshot (monthly UPI volume, overdue udhaar, settlement velocity, existing EMI, shop vintage, stockout/refund risks).
+Return 4-5 sharp, specific reasons labeled Positive, Caution, or Risk, plus 2-3 actionable conditionsOrNextSteps in plain shopkeeper-friendly English.`,
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            decision: {
+              type: 'string',
+              enum: ['Approve', 'Approve with Conditions', 'Hold / Defer'],
+            },
+            confidencePercent: {
+              type: 'integer',
+              description: 'Decision confidence from 55 to 98 based on available cashflow evidence.',
+            },
+            buyerProfile: {
+              type: 'string',
+              description: 'Short label like "Seasonal Festive Buyer", "Steady Daily Kirana", or "High-Ticket B2B Trader".',
+            },
+            recommendedAmountInr: { type: 'number' },
+            suggestedStructure: {
+              type: 'string',
+              description: 'Concrete repayment structure tailored to seasonality (e.g. step-up daily UPI auto-deduct).',
+            },
+            headline: { type: 'string' },
+            reasons: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  factor: { type: 'string' },
+                  impact: {
+                    type: 'string',
+                    enum: ['Positive', 'Caution', 'Risk'],
+                  },
+                  explanation: { type: 'string' },
+                },
+                required: ['factor', 'impact', 'explanation'],
+              },
+            },
+            conditionsOrNextSteps: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+          },
+          required: [
+            'decision',
+            'confidencePercent',
+            'buyerProfile',
+            'recommendedAmountInr',
+            'suggestedStructure',
+            'headline',
+            'reasons',
+            'conditionsOrNextSteps',
+          ],
+        },
+      },
+    });
+
+    const data = parseJsonSafe(interaction.output_text, 'Loan decision engine returned empty.');
     res.json(data);
   } catch (err) {
     const { status, message } = extractApiErrorMessage(err);

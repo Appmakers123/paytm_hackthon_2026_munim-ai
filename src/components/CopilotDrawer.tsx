@@ -35,6 +35,7 @@ export default function CopilotDrawer({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const [messagesByMerchant, setMessagesByMerchant] = useState<
     Record<string, CopilotMessage[]>
   >({});
@@ -46,24 +47,35 @@ export default function CopilotDrawer({
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages.length, loading]);
 
-  const sendMessage = async (textToSend: string) => {
+  const sendMessage = async (textToSend: string, isRetry = false) => {
     const trimmed = textToSend.trim();
     if (!trimmed || loading) return;
 
     setError(null);
-    const userMsg: CopilotMessage = {
-      id: `usr-${Date.now()}`,
-      role: 'user',
-      content: trimmed,
-      timestamp: new Date().toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    };
+    setLastFailedPrompt(null);
 
-    const nextHistory = [...messages, userMsg];
-    setMessagesByMerchant((prev) => ({ ...prev, [merchant.id]: nextHistory }));
-    setInput('');
+    const priorMessages = isRetry ? messages : messages;
+    const baseMessages =
+      isRetry &&
+      priorMessages.length > 0 &&
+      priorMessages[priorMessages.length - 1].role === 'user' &&
+      priorMessages[priorMessages.length - 1].content === trimmed
+        ? priorMessages
+        : [
+            ...priorMessages,
+            {
+              id: `usr-${Date.now()}`,
+              role: 'user' as const,
+              content: trimmed,
+              timestamp: new Date().toLocaleTimeString('en-IN', {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            },
+          ];
+
+    setMessagesByMerchant((prev) => ({ ...prev, [merchant.id]: baseMessages }));
+    if (!isRetry) setInput('');
     setLoading(true);
 
     try {
@@ -74,7 +86,7 @@ export default function CopilotDrawer({
           message: trimmed,
           language,
           merchantContext: buildMerchantContext(merchant),
-          history: nextHistory.map((m) => ({ role: m.role, content: m.content })),
+          history: baseMessages.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
         }),
       });
       const data = await response.json();
@@ -96,10 +108,11 @@ export default function CopilotDrawer({
 
       setMessagesByMerchant((prev) => ({
         ...prev,
-        [merchant.id]: [...nextHistory, assistantMsg],
+        [merchant.id]: [...baseMessages, assistantMsg],
       }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
+      setLastFailedPrompt(trimmed);
     } finally {
       setLoading(false);
     }
@@ -228,8 +241,17 @@ export default function CopilotDrawer({
           )}
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800">
-              {error}
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 flex items-center justify-between gap-3">
+              <span>{error}</span>
+              {lastFailedPrompt && (
+                <button
+                  type="button"
+                  onClick={() => void sendMessage(lastFailedPrompt, true)}
+                  className="px-2.5 py-1 bg-white border border-red-300 hover:bg-red-100 text-red-900 font-medium rounded-md shrink-0 cursor-pointer"
+                >
+                  Retry
+                </button>
+              )}
             </div>
           )}
         </div>

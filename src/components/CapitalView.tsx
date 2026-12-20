@@ -11,17 +11,25 @@ import {
 } from 'recharts';
 import type {
   CapitalApplication,
+  LoanDecisionRecord,
   MerchantProfile,
   UnderwritingResult,
 } from '../types';
 import { buildMerchantContext, formatInr } from '../utils/format';
+import LoanDecisionPanel from './LoanDecisionPanel';
 
 interface CapitalViewProps {
   merchant: MerchantProfile;
   onSubmitApplication: (app: CapitalApplication) => void;
+  onSaveLoanDecision: (record: LoanDecisionRecord) => void;
 }
 
-export default function CapitalView({ merchant, onSubmitApplication }: CapitalViewProps) {
+export default function CapitalView({
+  merchant,
+  onSubmitApplication,
+  onSaveLoanDecision,
+}: CapitalViewProps) {
+  const [subTab, setSubTab] = useState<'decision' | 'cashflow'>('decision');
   const [amount, setAmount] = useState(Math.round(merchant.maxEligibleLoanInr * 0.5));
   const [tenureDays, setTenureDays] = useState(180);
   const [dailyDeductPct, setDailyDeductPct] = useState(10);
@@ -104,17 +112,47 @@ export default function CapitalView({ merchant, onSubmitApplication }: CapitalVi
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-medium text-slate-500">Track 2 · AI-Powered Financial Journeys</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#0B2545] mt-1">
-          Working Capital & Shop Cover
-        </h1>
-        <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-          Understand loan comfort and shop protection in plain language, anchored directly to{' '}
-          {merchant.shopName}’s real UPI settlement history.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-slate-500">Track 2 · AI-Powered Financial Journeys</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#0B2545] mt-1">
+            Working Capital & Shop Cover
+          </h1>
+          <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+            Run an explainable loan decision (including seasonal buyers) or preview daily UPI
+            repayment comfort for {merchant.shopName}.
+          </p>
+        </div>
+
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setSubTab('decision')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              subTab === 'decision'
+                ? 'bg-white text-[#0B2545] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Loan Decision & Reasons
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('cashflow')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              subTab === 'cashflow'
+                ? 'bg-white text-[#0B2545] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Cashflow & Shop Cover
+          </button>
+        </div>
       </div>
 
+      {subTab === 'decision' ? (
+        <LoanDecisionPanel merchant={merchant} onSaveDecision={onSaveLoanDecision} />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Interactive Configurator */}
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
@@ -393,6 +431,7 @@ export default function CapitalView({ merchant, onSubmitApplication }: CapitalVi
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-export type ViewId = 'overview' | 'ledger' | 'teammates' | 'capital' | 'growth' | 'pitch';
+export type ViewId = 'overview' | 'owner' | 'ledger' | 'teammates' | 'capital' | 'growth' | 'pitch';
 
 export type LanguageOption = 'English' | 'Hinglish' | 'Hindi' | 'Marathi';
 
@@ -106,6 +106,8 @@ export interface MerchantProfile {
   agentTasks: AgentTask[];
   capitalApplications: CapitalApplication[];
   launchedCampaigns: LaunchedCampaign[];
+  loanDecisions?: LoanDecisionRecord[];
+  ownerGoals?: OwnerGoals;
 }
 
 export interface CopilotSuggestedAction {
@@ -159,4 +161,42 @@ export interface CampaignDraftResult {
   bestSendWindow: string;
   expectedOutcome: string;
   tipForMerchant: string;
+}
+
+export type SeasonalityType =
+  | 'Steady Year-Round'
+  | 'Seasonal Buyer (Festive / Wedding)'
+  | 'Monsoon / Weather Sensitive'
+  | 'School / Exam Cycle';
+
+export interface LoanDecisionReason {
+  factor: string;
+  impact: 'Positive' | 'Caution' | 'Risk';
+  explanation: string;
+}
+
+export interface LoanDecisionResult {
+  decision: 'Approve' | 'Approve with Conditions' | 'Hold / Defer';
+  confidencePercent: number;
+  buyerProfile: string;
+  recommendedAmountInr: number;
+  suggestedStructure: string;
+  headline: string;
+  reasons: LoanDecisionReason[];
+  conditionsOrNextSteps: string[];
+}
+
+export interface LoanDecisionRecord extends LoanDecisionResult {
+  id: string;
+  requestedAmountInr: number;
+  seasonality: SeasonalityType;
+  purpose: string;
+  decidedAt: string;
+}
+
+export interface OwnerGoals {
+  monthlyRevenueTargetInr: number;
+  dailyCollectionTargetInr: number;
+  estimatedMarginPercent: number;
+  monthlyFixedExpenseInr: number;
 }

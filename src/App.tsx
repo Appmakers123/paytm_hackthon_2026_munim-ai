@@ -9,6 +9,7 @@ import {
   MessageSquareText,
   Presentation,
   ReceiptText,
+  Store,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -18,6 +19,7 @@ import CopilotDrawer from './components/CopilotDrawer';
 import GrowthView from './components/GrowthView';
 import LedgerKhataView from './components/LedgerKhataView';
 import OverviewView from './components/OverviewView';
+import OwnerDashboardView from './components/OwnerDashboardView';
 import PitchKitView from './components/PitchKitView';
 import TeammatesView from './components/TeammatesView';
 import { INITIAL_MERCHANTS } from './data/merchants';
@@ -25,7 +27,9 @@ import type {
   AgentTask,
   CapitalApplication,
   LaunchedCampaign,
+  LoanDecisionRecord,
   MerchantProfile,
+  OwnerGoals,
   TransactionEntry,
   ViewId,
 } from './types';
@@ -34,6 +38,7 @@ const STORAGE_KEY = 'munim_ai_merchants_v1';
 
 const NAV_ITEMS: Array<{ id: ViewId; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'owner', label: 'Owner Dashboard', icon: Store },
   { id: 'ledger', label: 'Ledger & Khata', icon: ReceiptText },
   { id: 'teammates', label: 'AI Teammates', icon: Bot },
   { id: 'capital', label: 'Capital & Cover', icon: Landmark },
@@ -185,6 +190,19 @@ export default function App() {
       capitalApplications: [app, ...m.capitalApplications],
     }));
     showNotice(`Working capital request ${app.id} submitted.`);
+  };
+
+  const handleSaveLoanDecision = (record: LoanDecisionRecord) => {
+    updateActiveMerchant((m) => ({
+      ...m,
+      loanDecisions: [record, ...(m.loanDecisions ?? [])].slice(0, 20),
+    }));
+    showNotice(`Loan decision logged: ${record.decision}`);
+  };
+
+  const handleUpdateOwnerGoals = (goals: OwnerGoals) => {
+    updateActiveMerchant((m) => ({ ...m, ownerGoals: goals }));
+    showNotice('Owner targets saved.');
   };
 
   const handleLaunchCampaign = (campaign: LaunchedCampaign) => {
@@ -374,6 +392,15 @@ export default function App() {
               onOpenScanner={() => setScannerOpen(true)}
             />
           )}
+          {activeView === 'owner' && (
+            <OwnerDashboardView
+              merchant={activeMerchant}
+              allMerchants={merchants}
+              onSwitchMerchant={setActiveMerchantId}
+              onUpdateGoals={handleUpdateOwnerGoals}
+              onNavigate={setActiveView}
+            />
+          )}
           {activeView === 'ledger' && (
             <LedgerKhataView
               merchant={activeMerchant}
@@ -394,6 +421,7 @@ export default function App() {
             <CapitalView
               merchant={activeMerchant}
               onSubmitApplication={handleSubmitCapital}
+              onSaveLoanDecision={handleSaveLoanDecision}
             />
           )}
           {activeView === 'growth' && (
