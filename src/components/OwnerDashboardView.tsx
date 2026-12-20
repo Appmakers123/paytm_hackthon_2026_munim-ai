@@ -26,9 +26,10 @@ interface OwnerDashboardViewProps {
 }
 
 const DEFAULT_MARGIN_BY_CATEGORY = (category: string) => {
-  if (category.toLowerCase().includes('chai') || category.toLowerCase().includes('qsr')) return 28;
-  if (category.toLowerCase().includes('electronics')) return 14;
-  return 16;
+  const lower = category.toLowerCase();
+  if (lower.includes('fresh') || lower.includes('organic')) return 22;
+  if (lower.includes('electronics')) return 14;
+  return 18;
 };
 
 const DEFAULT_EXPENSE_BY_VOLUME = (monthlyVolume: number) =>

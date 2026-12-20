@@ -1,6 +1,6 @@
 {
   "name": "Munim AI",
-  "description": "AI business partner, autonomous teammate, and financial readiness workspace for Indian merchants built for the Paytm Build for India AI Hackathon (Mumbai).",
+  "description": "AI business partner, autonomous teammate, and loan decision workspace for digitally savvy Indian supermarkets and modern retail stores (like Apna Bazaar), built for the Paytm Build for India AI Hackathon (Mumbai).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -34,7 +34,7 @@ import type {
   ViewId,
 } from './types';
 
-const STORAGE_KEY = 'munim_ai_merchants_v1';
+const STORAGE_KEY = 'munim_ai_merchants_v2';
 
 const NAV_ITEMS: Array<{ id: ViewId; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },

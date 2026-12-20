@@ -46,15 +46,15 @@ const SCENARIO_PRESETS: Array<{
   },
   {
     id: 'steady',
-    label: 'Steady Daily Shopkeeper',
+    label: 'Steady Supermarket Operator',
     amountFactor: 0.5,
     tenureDays: 180,
     seasonality: 'Steady Year-Round',
     peakLift: 15,
-    existingEmi: 4000,
+    existingEmi: 12000,
     vintageMonths: 42,
-    purpose: 'Working capital buffer for weekly FMCG supplier restocks',
-    notes: 'Consistent daily Soundbox inflows across all 4 weeks of the month.',
+    purpose: 'Working capital buffer for multi-lane FMCG & cold-chain replenishment',
+    notes: 'Consistent daily POS, QR, and Soundbox inflows across all 4 weeks.',
   },
   {
     id: 'stretched',
@@ -193,7 +193,7 @@ export default function LoanDecisionPanel({
           <div>
             <h2 className="text-base font-semibold text-[#0B2545]">Loan Decision Inputs</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Combines live UPI inflows and khata risk with shopkeeper seasonality.
+              Combines live UPI/POS inflows and B2B credit risk with retail seasonality.
             </p>
           </div>
 
@@ -408,7 +408,7 @@ export default function LoanDecisionPanel({
             <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600 leading-relaxed">
               Select a scenario preset (such as{' '}
               <span className="font-medium text-[#0B2545]">Seasonal Buyer</span>) or customize the
-              shopkeeper’s EMI and peak-season lift on the left, then click{' '}
+              store’s EMI and peak-season lift on the left, then click{' '}
               <span className="font-medium text-[#0B2545]">Evaluate Loan Decision</span> to see
               whether to approve, condition, or defer with clear reasons.
             </div>

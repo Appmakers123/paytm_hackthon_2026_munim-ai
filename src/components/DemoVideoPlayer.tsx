@@ -33,20 +33,20 @@ const SCENES: SceneMeta[] = [
     label: '0:00 – 0:15',
     title: 'Intro & Problem',
     narration:
-      'Every neighborhood merchant in India tracks UPI QR payments in one app, paper khata on the counter, supplier bills in WhatsApp, and struggles with opaque loan terms. This is Munim AI — an AI business partner for Indian merchants built across all three Paytm Build for India tracks.',
+      'Every growing Indian supermarket and modern retail store, like Apna Bazaar, manages multi-lane UPI QR, POS settlements, supplier invoices, and seasonal loans across separate tools. This is Munim AI — an AI business partner for digitally savvy Indian merchants built across all three Paytm Build for India tracks.',
     caption:
-      'Every neighborhood merchant tracks UPI, paper khata, bills & loans separately. Meet Munim AI.',
+      'Modern supermarkets manage UPI, POS, bills & seasonal loans separately. Meet Munim AI.',
   },
   {
     index: 1,
     startSec: 15,
     endSec: 30,
     label: '0:15 – 0:30',
-    title: 'Multi-Merchant Overview',
+    title: 'Multi-Store Overview',
     narration:
-      "Here is Shree Ganesh Kirana in Dadar West, Mumbai: today's collections, seven-day UPI and Soundbox velocity, pending udhaar, and GST estimate. Switch to Zayka Tiffin and Chai in Bengaluru or RPM Electronics in Delhi and every KPI and AI prompt adapts live.",
+      "Here is Apna Bazaar Supermart in Dadar West, Mumbai: today's collections, seven-day UPI and Soundbox velocity, pending B2B credit, and GST estimate. Switch to FreshBasket Daily Market in Bengaluru or RPM Electronics in Delhi and every KPI and AI prompt adapts live.",
     caption:
-      'Live multi-merchant switching across Mumbai, Bengaluru & Delhi — every KPI updates instantly.',
+      'Live multi-store switching across Mumbai, Bengaluru & Delhi — every KPI updates instantly.',
   },
   {
     index: 2,
@@ -272,7 +272,7 @@ function renderScene(
     ctx.font = '400 22px "DM Sans", system-ui, sans-serif';
     wrapText(
       ctx,
-      'One AI business partner for India’s neighborhood merchants — built across all three hackathon tracks.',
+      'One AI business partner for India’s modern supermarkets & digital-first retail — built across all three hackathon tracks.',
       68,
       258,
       540,
@@ -329,24 +329,24 @@ function renderScene(
     // SCENE 2: Multi-Merchant Overview
     const profiles = [
       {
-        name: 'Shree Ganesh Kirana',
-        loc: 'Dadar West, Mumbai · Grocery',
-        today: '₹68,450',
-        growth: '+15.6% vs yesterday',
-        udhaar: '₹22,450',
-        gst: '₹14,280',
-        limit: '₹4.5L',
-        bars: [60, 57, 65, 60, 76, 84, 68],
+        name: 'Apna Bazaar Supermart',
+        loc: 'Dadar West, Mumbai · Supermarket',
+        today: '₹1,68,450',
+        growth: '+12.9% vs yesterday',
+        udhaar: '₹1,04,100',
+        gst: '₹48,280',
+        limit: '₹12L',
+        bars: [68, 65, 73, 70, 88, 98, 76],
       },
       {
-        name: 'Zayka Tiffin & Chai',
-        loc: 'Koramangala, Bengaluru · QSR',
-        today: '₹34,900',
-        growth: '+9.7% vs yesterday',
-        udhaar: '₹12,050',
-        gst: '₹8,650',
-        limit: '₹2.5L',
-        bars: [30, 31, 34, 33, 42, 45, 35],
+        name: 'FreshBasket Daily Market',
+        loc: 'Koramangala, Bengaluru · Modern Grocery',
+        today: '₹94,900',
+        growth: '+9.3% vs yesterday',
+        udhaar: '₹43,050',
+        gst: '₹24,650',
+        limit: '₹6.5L',
+        bars: [46, 44, 49, 48, 62, 69, 51],
       },
       {
         name: 'RPM Electronics',
@@ -456,7 +456,7 @@ function renderScene(
     });
   } else if (sceneIdx === 2) {
     // SCENE 3: Multimodal Bill Scan + Live Ledger
-    drawChromeHeader(ctx, 'Ledger & Khata', 'Shree Ganesh Kirana', tGlobal);
+    drawChromeHeader(ctx, 'Ledger & Khata', 'Apna Bazaar Supermart', tGlobal);
 
     // Left: Raw invoice card being scanned
     ctx.fillStyle = '#FFFFFF';
@@ -584,7 +584,7 @@ function renderScene(
     ctx.restore();
   } else if (sceneIdx === 3) {
     // SCENE 4: Track 3 - Autonomous AI Teammates
-    drawChromeHeader(ctx, 'AI Teammates', 'Shree Ganesh Kirana', tGlobal);
+    drawChromeHeader(ctx, 'AI Teammates', 'Apna Bazaar Supermart', tGlobal);
 
     ctx.fillStyle = '#0070BA';
     ctx.font = '600 13px "DM Sans", system-ui, sans-serif';
@@ -634,7 +634,7 @@ function renderScene(
     ctx.stroke();
 
     const msg =
-      'Namaskar Nitin ji, Shree Ganesh Kirana se chhota reminder — aapke khata ka ₹6,850 balance 19 din se pending hai. Seedha UPI se pay karein: ganeshkirana.dadar@paytm. Dhanyavaad!';
+      'Namaskar team, Apna Bazaar Supermart se GST invoice reminder — SeaView Society ka ₹38,500 balance 19 din se pending hai. Seedha UPI se pay karein: apnabazaar.dadar@paytm. Dhanyavaad!';
     const chars = Math.floor(msg.length * clamp01((localT - 0.12) / 0.36));
     ctx.fillStyle = '#1E293B';
     ctx.font = '400 17px "DM Sans", system-ui, sans-serif';
@@ -677,7 +677,7 @@ function renderScene(
     });
   } else if (sceneIdx === 4) {
     // SCENE 5: Track 2 - Financial Journeys (Capital & Cover)
-    drawChromeHeader(ctx, 'Capital & Cover', 'Shree Ganesh Kirana', tGlobal);
+    drawChromeHeader(ctx, 'Capital & Cover', 'Apna Bazaar Supermart', tGlobal);
 
     ctx.fillStyle = '#0070BA';
     ctx.font = '600 13px "DM Sans", system-ui, sans-serif';
@@ -810,7 +810,7 @@ function renderScene(
   } else {
     // SCENE 6: Track 1 - Growth Studio & Ask Munim Copilot + Outro
     if (localT < 0.72) {
-      drawChromeHeader(ctx, 'Growth Studio', 'Shree Ganesh Kirana', tGlobal);
+      drawChromeHeader(ctx, 'Growth Studio', 'Apna Bazaar Supermart', tGlobal);
 
       ctx.fillStyle = '#0070BA';
       ctx.font = '600 13px "DM Sans", system-ui, sans-serif';
@@ -842,7 +842,7 @@ function renderScene(
       ctx.font = '400 17px "DM Sans", system-ui, sans-serif';
       wrapText(
         ctx,
-        'Namaste Dadar West neighbours! Is weekend Shree Ganesh Kirana par Oil 5L + Atta 10kg combo par flat ₹75 ki bachat. WhatsApp par reply karein ya seedha shop par aaiye — free home delivery within 1 km!',
+        'Namaste Dadar West! Is weekend Apna Bazaar Supermart par Oil 5L + Atta 10kg combo par flat ₹150 ki bachat. WhatsApp par order karein ya express POS lane par aaiye — free delivery within 2 km!',
         104,
         312,
         476,

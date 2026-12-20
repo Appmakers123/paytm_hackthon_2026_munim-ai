@@ -33,10 +33,10 @@ const INITIAL_CHECKS = [
 ];
 
 const DEMO_SCRIPT = `0:00 - 0:15 | Intro & Problem
-"Every neighborhood merchant in India tracks UPI QR payments in one app, paper khata on the counter, supplier bills in WhatsApp, and struggles with opaque loan terms. This is Munim AI — an AI business partner for Indian merchants built across all three Paytm Build for India tracks."
+"Every growing Indian supermarket and modern retail store — like Apna Bazaar — manages multi-lane UPI QR, POS settlements, supplier invoices, and seasonal loans across separate tools. This is Munim AI — an AI business partner for digitally savvy Indian merchants built across all three Paytm Build for India tracks."
 
-0:15 - 0:30 | Multi-Merchant Overview
-Show Shree Ganesh Kirana (Dadar West, Mumbai): today's collections, 7-day UPI/Soundbox velocity chart, pending udhaar, and GST estimate. Switch briefly to Zayka Tiffin & Chai (Bengaluru) or RPM Electronics (Delhi) to prove every KPI and AI prompt adapts live.
+0:15 - 0:30 | Multi-Store Overview
+Show Apna Bazaar Supermart (Dadar West, Mumbai): today's ₹1.68L collections, 7-day UPI/Soundbox velocity chart, pending B2B credit, and GST estimate. Switch briefly to FreshBasket Daily Market (Bengaluru) or RPM Electronics (Delhi) to prove every KPI and AI prompt adapts live.
 
 0:30 - 0:45 | Multimodal Bill Scan + Live Ledger
 Click "Scan Bill", click "Try Sample Invoice", extract structured items & GST with Gemini, and click "Save Entry to Live Ledger" to show live updates.
@@ -215,7 +215,7 @@ export default function PitchKitView() {
             <div className="space-y-4 my-8">
               <h2 className="text-4xl lg:text-5xl font-bold tracking-tight">Munim AI</h2>
               <p className="text-lg text-sky-100 max-w-md leading-relaxed">
-                The autonomous AI business partner for India’s neighborhood merchants —
+                The autonomous AI business partner for India’s modern supermarkets & digital-first retail —
                 turning daily UPI inflows into faster collections, smarter restocks, and
                 transparent capital.
               </p>
@@ -350,7 +350,7 @@ export default function PitchKitView() {
                 <p className="font-mono text-2xl font-bold text-[#0B2545] tabular-nums">
                   Days 1–30
                 </p>
-                <p className="text-sm font-medium text-slate-800 mt-1">50 Kirana & QSR stores</p>
+                <p className="text-sm font-medium text-slate-800 mt-1">50 Modern Retail & Supermart stores</p>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                   Enable Soundbox-linked morning digest, multimodal bill scanning, and
                   Hinglish udhaar reminders. Target: 30% faster receivable collection.
@@ -389,8 +389,7 @@ export default function PitchKitView() {
               Moving Paytm merchants from accepting payments to growing with an AI teammate.
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Live prototype tested across Grocery (Mumbai), QSR (Bengaluru), and Electronics
-              (Delhi) with multilingual support in English, Hinglish, Hindi, and Marathi.
+              Live prototype tested across Supermarket (Mumbai), Modern Grocery (Bengaluru), and Electronics (Delhi) with multilingual support in English, Hinglish, Hindi, and Marathi.
             </p>
           </div>
           <div className="pt-6 border-t border-slate-200 flex flex-wrap justify-between gap-4 text-xs text-slate-500">

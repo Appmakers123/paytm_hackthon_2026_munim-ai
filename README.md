@@ -2,7 +2,7 @@
 
 Built for the **Paytm Build for India AI Hackathon – Mumbai Edition** (co-organized by Paytm Community & devSemble).
 
-Munim AI is an AI business partner, autonomous teammate, and transparent financial readiness workspace designed for Indian SMB merchants (kiranas, QSRs, and neighborhood retailers).
+Munim AI is an AI business partner, autonomous teammate, and transparent financial readiness workspace designed for digitally savvy, multi-counter Indian retail operators (supermarkets like Apna Bazaar, modern grocery chains, and organized electronics retail).
 
 ## Alignment with Hackathon Tracks
 

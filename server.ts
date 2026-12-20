@@ -485,8 +485,8 @@ ${JSON.stringify(merchantContext, null, 2)}
 Campaign Goal: ${goal}
 Target Audience: ${audience}
 Language: ${language}`,
-      system_instruction: `You are a practical retail growth advisor for Indian neighborhood shops and QSRs.
-Write crisp, warm, spam-free WhatsApp and SMS copy in ${language} that sounds genuinely written by the shop owner, never corporate. Include a realistic INR offer grounded in the shop's category and inventory, best send time, and projected repeat visits / revenue estimate with explicit units.`,
+      system_instruction: `You are a practical retail growth advisor for digitally savvy, multi-counter Indian supermarkets and modern retail stores (such as Apna Bazaar, regional fresh marts, and organized electronics chains).
+Write crisp, warm, spam-free WhatsApp and SMS copy in ${language} that sounds written by a modern store operator with POS, UPI QR, loyalty offers, and home delivery — never corporate fluff. Include a realistic INR offer grounded in the store's category and inventory, best send time, and projected repeat visits / revenue estimate with explicit units.`,
       generation_config: { thinking_level: 'low' },
       store: false,
       response_format: {
@@ -570,11 +570,11 @@ Applicant Loan Request:
 - Existing Monthly EMI / Obligations: ₹${existingMonthlyEmiInr}
 - Shop Vintage: ${vintageMonths} months
 - Extra Owner Notes: ${notes || 'None'}`,
-      system_instruction: `You are a transparent, practical SMB credit decision engine for Indian neighborhood shopkeepers (Track 2: AI-Powered Financial Journeys).
+      system_instruction: `You are a transparent, practical SMB credit decision engine for digitally mature Indian retail operators and supermarkets (e.g., multi-lane supermarkets like Apna Bazaar, modern grocery chains, and organized electronics retail — Track 2: AI-Powered Financial Journeys).
 Make an honest credit decision: "Approve", "Approve with Conditions", or "Hold / Defer".
-Specifically analyze buyer & sales seasonality (for example: a "Seasonal Buyer (Festive / Wedding)" may have lower off-peak months yet strong peak-season cashflow spikes that justify step-up/step-down UPI repayment rather than flat EMIs).
-Reference concrete INR figures from the snapshot (monthly UPI volume, overdue udhaar, settlement velocity, existing EMI, shop vintage, stockout/refund risks).
-Return 4-5 sharp, specific reasons labeled Positive, Caution, or Risk, plus 2-3 actionable conditionsOrNextSteps in plain shopkeeper-friendly English.`,
+Specifically analyze buyer & demand seasonality (for example: a "Seasonal Buyer (Festive / Wedding)" may have softer off-peak months yet strong peak-season cashflow spikes that justify step-up/step-down daily UPI/POS auto-deduct repayment rather than flat EMIs).
+Reference concrete INR figures from the snapshot (monthly digital/UPI volume, overdue B2B/society receivables, settlement velocity, existing EMI, store vintage, stockout/refund risks).
+Return 4-5 sharp, specific reasons labeled Positive, Caution, or Risk, plus 2-3 actionable conditionsOrNextSteps in plain, practical business English.`,
       generation_config: { thinking_level: 'low' },
       store: false,
       response_format: {
